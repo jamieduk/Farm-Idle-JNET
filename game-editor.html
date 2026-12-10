@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Farmer Idle - Game Editor</title>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      background: #111820;
+      color: #e6edf3;
+      font-family: monospace;
+      margin: 0;
+      padding: 24px;
+      line-height: 1.5;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      color: #58d68d;
+    }
+
+    h3 {
+      margin: 0 0 8px;
+      font-size: 14px;
+      text-transform: capitalize;
+      color: #f5b041;
+    }
+
+    .warn {
+      background: #3a2a00;
+      border: 1px solid #f5b041;
+      color: #ffd98a;
+      padding: 10px 14px;
+      border-radius: 6px;
+      margin: 12px 0 20px;
+    }
+
+    .card {
+      background: #17202a;
+      border: 1px solid #2c3e50;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .plant {
+      border: 1px solid #2c3e50;
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #131a22;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: #9fb3c8;
+    }
+
+    .field input,
+    .field select {
+      background: #0d1117;
+      color: #e6edf3;
+      border: 1px solid #30404d;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    button {
+      background: #167ac6;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      padding: 9px 14px;
+      margin: 4px 6px 4px 0;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1f8fe0;
+    }
+
+    button.danger {
+      background: #c0392b;
+    }
+
+    button.danger:hover {
+      background: #e04b3b;
+    }
+
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 260px;
+      background: #0d1117;
+      color: #e6edf3;
+      border: 1px solid #30404d;
+      border-radius: 6px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 12px;
+      margin-bottom: 10px;
+      resize: vertical;
+    }
+
+    #status {
+      font-size: 13px;
+      min-height: 18px;
+      margin-bottom: 12px;
+      color: #58d68d;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Farmer Idle - Game Editor</h1>
+  <p class="warn">
+    Hidden dev page. The values below come from the same browser storage the game uses.
+    Close the game tab (or stop the game) before editing, because the game auto-saves every 30 seconds and will
+    overwrite your edits.
+  </p>
+
+  <div id="status"></div>
+
+  <div class="card">
+    <h2>Global values</h2>
+    <div id="globals" class="grid"></div>
+  </div>
+
+  <div class="card">
+    <h2>Plants &amp; products</h2>
+    <div id="plants"></div>
+  </div>
+
+  <div class="card">
+    <h2>Actions</h2>
+    <button onclick="applyAll();">Save values to browser storage</button>
+    <button onclick="reloadValues();">Reload from storage</button>
+    <button onclick="unlockAll();">Unlock all</button>
+    <button onclick="maxEfficiency();">Max all efficiencies</button>
+    <button onclick="addMoney();">Add money...</button>
+    <button class="danger" onclick="resetGame();">Reset progress</button>
+  </div>
+
+  <div class="card">
+    <h2>Raw JSON backup</h2>
+    <p style="margin-top:0;color:#9fb3c8;font-size:13px;">
+      Copy this JSON to back up, or paste a backup in and click "Load JSON into storage".
+    </p>
+    <textarea id="json" spellcheck="false"></textarea>
+    <button onclick="jsonToStorage();">Load JSON into storage</button>
+    <button onclick="storageToJson();">Refresh JSON from storage</button>
+    <button onclick="downloadJson();">Download .json</button>
+    <button onclick="document.getElementById('jsonFile').click();">Import .json file</button>
+    <input type="file" id="jsonFile" accept="application/json,.json" style="display:none" onchange="importJsonFile(this);">
+  </div>
+
+  <script>
+    var GLOBAL_KEYS = ["money", "FPS", "moreSpacePrice", "growthSpeedPrice", "currentSeason", "growthSpeed", "level", "xp", "xpN"];
+    var PLANT_PROPS = ["timeToGrow", "profit", "cost", "unlocked", "efficiency", "effPrice", "efficiencyMax", "unlockPrice"];
+    var SEASONS = ["Spring", "Summer", "Autumn", "Winter"];
+
+    function status(message) {
+      document.getElementById("status").textContent = message;
+    }
+
+    function getPlants() {
+      var names = [];
+      for (var key in localStorage) {
+        if (key.length > 5 && key.slice(-5) === ".cost") {
+          names.push(key.slice(0, -5));
+        }
+      }
+      names.sort(function (a, b) {
+        return (parseFloat(localStorage[a + ".cost"]) || 0) - (parseFloat(localStorage[b + ".cost"]) || 0);
+      });
+      return names;
+    }
+
+    function allGameKeys() {
+      var keys = GLOBAL_KEYS.slice();
+      getPlants().forEach(function (plant) {
+        PLANT_PROPS.forEach(function (prop) {
+          keys.push(plant + "." + prop);
+        });
+      });
+      return keys;
+    }
+
+    function makeField(key, value, isBoolean) {
+      var label = document.createElement("label");
+      label.className = "field";
+      var caption = document.createElement("span");
+      caption.textContent = key;
+      label.appendChild(caption);
+
+      if (key === "currentSeason") {
+        var select = document.createElement("select");
+        select.setAttribute("data-key", key);
+        SEASONS.forEach(function (name, index) {
+          var option = document.createElement("option");
+          option.value = index;
+          option.textContent = index + " - " + name;
+          select.appendChild(option);
+        });
+        if (value !== "") select.value = value;
+        label.appendChild(select);
+        return label;
+      }
+
+      if (isBoolean) {
+        var boolSelect = document.createElement("select");
+        boolSelect.setAttribute("data-key", key);
+        var yes = document.createElement("option");
+        yes.value = "true";
+        yes.textContent = "true";
+        var no = document.createElement("option");
+        no.value = "false";
+        no.textContent = "false";
+        boolSelect.appendChild(yes);
+        boolSelect.appendChild(no);
+        boolSelect.value = value === "true" ? "true" : "false";
+        label.appendChild(boolSelect);
+        return label;
+      }
+
+      var input = document.createElement("input");
+      input.type = "number";
+      input.step = "any";
+      input.setAttribute("data-key", key);
+      input.value = value;
+      label.appendChild(input);
+      return label;
+    }
+
+    function render() {
+      var plants = getPlants();
+
+      var globals = document.getElementById("globals");
+      globals.innerHTML = "";
+      GLOBAL_KEYS.forEach(function (key) {
+        var value = localStorage[key] !== undefined ? localStorage[key] : "";
+        globals.appendChild(makeField(key, value, false));
+      });
+
+      var container = document.getElementById("plants");
+      container.innerHTML = "";
+      if (!plants.length) {
+        container.innerHTML = "<p>No saved game found in this browser. Open index.html, play or save once, then reload this page.</p>";
+      }
+
+      plants.forEach(function (plant) {
+        var card = document.createElement("div");
+        card.className = "plant";
+        var title = document.createElement("h3");
+        title.textContent = plant;
+        card.appendChild(title);
+
+        var grid = document.createElement("div");
+        grid.className = "grid";
+        PLANT_PROPS.forEach(function (prop) {
+          var key = plant + "." + prop;
+          var value = localStorage[key] !== undefined ? localStorage[key] : "";
+          grid.appendChild(makeField(key, value, prop === "unlocked"));
+        });
+        card.appendChild(grid);
+        container.appendChild(card);
+      });
+
+      storageToJson();
+    }
+
+    function applyAll() {
+      var inputs = document.querySelectorAll("[data-key]");
+      for (var i = 0; i < inputs.length; i++) {
+        localStorage[inputs[i].getAttribute("data-key")] = inputs[i].value;
+      }
+      status("Saved " + inputs.length + " values to browser storage. Reload the game to see them.");
+      storageToJson();
+    }
+
+    function reloadValues() {
+      render();
+      status("Reloaded values from browser storage.");
+    }
+
+    function unlockAll() {
+      getPlants().forEach(function (plant) {
+        localStorage[plant + ".unlocked"] = "true";
+      });
+      render();
+      status("All products unlocked.");
+    }
+
+    function maxEfficiency() {
+      getPlants().forEach(function (plant) {
+        var max = localStorage[plant + ".efficiencyMax"];
+        localStorage[plant + ".efficiency"] = max !== undefined ? max : "25";
+      });
+      render();
+      status("All efficiencies set to their maximum.");
+    }
+
+    function addMoney() {
+      var amount = prompt("How much money do you want to add?");
+      if (amount === null) return;
+      var value = parseFloat(amount);
+      if (isNaN(value)) {
+        alert("Please enter a number.");
+        return;
+      }
+      var current = parseFloat(localStorage["money"]) || 0;
+      localStorage["money"] = current + value;
+      render();
+      status("Added " + value + " money. New total: " + (current + value) + ".");
+    }
+
+    function resetGame() {
+      if (!confirm("Delete all saved game progress from this browser?")) return;
+      allGameKeys().forEach(function (key) {
+        localStorage.removeItem(key);
+      });
+      render();
+      status("Progress reset.");
+    }
+
+    function storageToJson() {
+      var data = {};
+      allGameKeys().forEach(function (key) {
+        if (localStorage[key] !== undefined) data[key] = localStorage[key];
+      });
+      document.getElementById("json").value = JSON.stringify(data, null, 2);
+    }
+
+    function jsonToStorage() {
+      var data;
+      try {
+        data = JSON.parse(document.getElementById("json").value);
+      } catch (err) {
+        alert("Invalid JSON: " + err.message);
+        return;
+      }
+      if (data && data.state) data = data.state;
+      if (typeof data !== "object" || data === null || Array.isArray(data)) {
+        alert("JSON must be an object of key/value pairs.");
+        return;
+      }
+      Object.keys(data).forEach(function (key) {
+        localStorage[key] = data[key];
+      });
+      render();
+      status("Loaded JSON into browser storage.");
+    }
+
+    function downloadJson() {
+      storageToJson();
+      var blob = new Blob([document.getElementById("json").value], { type: "application/json" });
+      var url = URL.createObjectURL(blob);
+      var link = document.createElement("a");
+      link.href = url;
+      link.download = "farmer-idle-save-" + Date.now() + ".json";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      status("Downloaded JSON backup.");
+    }
+
+    function importJsonFile(input) {
+      var file = input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (event) {
+        document.getElementById("json").value = event.target.result;
+        jsonToStorage();
+      };
+      reader.readAsText(file);
+      input.value = "";
+    }
+
+    render();
+  </script>
+</body>
+
+</html>

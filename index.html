@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>farmer idle game</title>
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.6.2/css/font-awesome.min.css"><link rel='stylesheet' href='https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.1/themes/blitzer/jquery-ui.css'><link rel="stylesheet" href="./style.css">
+
+  </head>
+    
+  <body>
+  <div class="upbar-container"><div class="upbar" id=levelbar></div></div>
+<br>
+<div id="sun"></div>
+<center><div id="season"></div></center>
+
+<div id="navbar">
+  <ul>
+    <li><a href="#unlockTab">Unlockables</a></li>
+    <li><a href="#upgradesTab">Upgrades</a></li>
+    <li><a href="#settingsTab">Settings</a></li>
+    <li><a href="#creditsTab">Credits</a></li>
+    <li><a href="/apps/">Back</a></li>
+  </ul>
+</div>
+<br><br><br>
+<div id="contents">
+  <menu id=unlockTab></menu>
+  <menu id="upgradesTab">
+    <code>To quick buy click the button and hold enter.</code><br>
+  
+    <button id=moreSpaceBtn onclick="buyMoreSpace();"></button>
+    <button id=growthSpeedBtn onclick="buyMoreGrowthSpeed();"></button>
+  </menu>
+  <menu id="settingsTab">
+    <label for="numberPopUps">Number pop ups</label>
+    <input type="checkbox" id=numberPopUps><br>
+    <select id=fps>
+      <optgroup label="Choose FPS:" id=fpsOption></optgroup>
+    </select>
+    <p onclick="save();">Save</p>
+    <p onclick="load();">Load</p>
+    <p onclick="exportGame();">Export game (.json)</p>
+    <p onclick="document.getElementById('importFile').click();">Import game (.json)</p>
+    <input type="file" id="importFile" accept="application/json,.json" style="display:none" onchange="importGame(this);">
+    <p onclick="resetGame();" style="background-color:#c0392b;color:white;">Reset game</p>
+  </menu>
+  <menu id="creditsTab">
+    <ul>
+      <u>Credits to:</u>
+      <li>Richfest</li>
+    </ul>
+  </menu>
+</div>
+
+<button onclick="fillAll();" id=fillAllBtn>Fill all</button>
+<button onclick="toggleAutoFarm();" id=autoFarmBtn>Auto farm: Off</button><br>
+<div id="money"></div>
+<div id="mps"></div>
+<select id="plant" style="width: 200px;"></select>
+<div id="info"></div>
+<div id=log></div>
+<div id=map></div>
+
+
+
+<div class="ach">
+  <div class="icon"><i class="fa fa-bolt" aria-hidden="true"></i></div>
+  <div class="text_wrap">
+    <div class="title"></div>
+    <span class="detail"></span>
+  </div>
+</div>
+    <script src='https://cdnjs.cloudflare.com/ajax/libs/jquery/3.1.0/jquery.min.js'></script>
+<script src='https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.12.0/jquery-ui.min.js'></script><script  src="./script.js"></script>
+
+  </body>
+  
+</html>
